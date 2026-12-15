@@ -318,6 +318,10 @@ body.painting .layer.sel{cursor:crosshair}
   .card:hover{scale:1.04}   /* cards grow a little less */
 }
 .cb:active,.ib:active,.tb button:active,.ctrl button:active,.cf button:active,.seg button:active,.cmin:active,.card .x:active,.fav:active,.fs-x:active{scale:.92}
+@media (hover:none) and (prefers-reduced-motion:no-preference){
+  .cb:active,.ib:active,.tb button:active,.ctrl button:active,.cf button:active,.seg button:active,.cmin:active,.card .x:active,.fav:active,.fs-x:active{scale:var(--grow)}
+  .card:active{scale:1.04}
+}
 
 /* ---------- FULLSCREEN MODEL VIEW ----------
    Opened by the fullscreen button. Shows only the model (+ worn items) on a dark backdrop. */
