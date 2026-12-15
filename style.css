@@ -61,7 +61,8 @@ body{
   overflow:hidden;
   --sh:100vh;--sh:100dvh;           /* scene height (full screen) */
 }
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card,.cb,.ib,.ghost-btn,.pose,.fav,.fs-x{-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--dark);outline-offset:3px}
 .app{position:relative}
 .scene{position:relative;height:var(--sh);overflow:hidden;transition:height .4s}
@@ -137,6 +138,8 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
 
 /* ---------- 4 BUTTONS UNDER THE LOGO ---------- */
 .acts{position:absolute;z-index:3;left:22px;top:68px;display:flex;gap:var(--action-gap)}  /* left / top = where the row starts, under the logo */
+#bTools{display:none}
+body.tools-open #bTools{background:rgba(252,255,240,.16)}
 .ib{
   width:var(--action-size);height:var(--action-size);
   border-radius:26%;border:var(--btn-thick) solid var(--btn-line);background:transparent;color:var(--btn-line);   /* 26% = rounded square, 50% = circle */
@@ -332,7 +335,7 @@ body.painting .layer.sel{cursor:crosshair}
 .fs-stage img{position:absolute;user-select:none;-webkit-user-drag:none;max-width:none}
 .fs-stage .layer{cursor:default}
 .fs-x{
-  position:absolute;top:16px;right:16px;z-index:2;
+  position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:2;
   width:44px;height:44px;border-radius:50%;
   border:3px solid #fff;background:transparent;color:#fff;
   padding:0;display:grid;place-items:center;cursor:pointer;
@@ -342,17 +345,31 @@ body.painting .layer.sel{cursor:crosshair}
 /* ---------- PHONE LAYOUT (screens 820px wide or less) ----------
    Model on top, tray underneath. */
 @media (max-width:820px){
-  body.open{--sh:50vh;--sh:50dvh}        /* when the tray is open, the model area takes 50% of the screen height. Change 50 to give the model more/less room */
-  .rig{--h:min(var(--sh),100vw)}
+  body.open{--sh:44vh;--sh:44dvh}        /* when the tray is open, the model area takes 44% of the screen height. Change to give the model more/less room */
+  .rig{--h:min(calc(var(--sh) - 10px), 90vw);top:calc((var(--sh) - var(--h))/2 + 12px)}
   .open .rig{left:50%}
+  .world{top:18%;height:60%;left:calc(50% - var(--h)*.18)} /* slightly smaller model on phones */
   .brand{font-size:24px;left:14px;top:10px}
-  /* the 4 buttons stack in a column down the left side, clear of the model */
-  :root{--action-size:38px;--action-gap:10px}
-  .acts{left:14px;top:48px;flex-direction:column}
+  /* action buttons in a compact row on phones to save vertical space */
+  :root{--action-size:36px;--action-gap:8px}
+  .acts{left:14px;top:42px;display:grid;grid-template-columns:repeat(3, var(--action-size));gap:var(--action-gap);width:max-content;max-width:calc(100vw - 28px)}
+  #bTools{display:grid}
   .close-open .acts{display:none}   /* the close-up window covers that corner on phones */
-  .tray{position:static;display:flex;width:auto;height:calc(100vh - var(--sh));height:calc(100dvh - var(--sh));border-radius:20px 20px 0 0;transform:translateY(14px);opacity:0;pointer-events:none;overflow:hidden;transition:transform .45s cubic-bezier(.22,.8,.2,1), opacity .35s ease, height .4s ease}
+  /* smaller category arc buttons on phones, shifted right via JS ARC */
+  .cb{width:max(24px,calc(var(--h)*.042));height:max(24px,calc(var(--h)*.042));border-width:2px}
+  .cb svg{width:56%;height:56%}
+  .tray{position:static;display:flex;width:auto;height:calc(100vh - var(--sh));height:calc(100dvh - var(--sh));border-radius:20px 20px 0 0;transform:translateY(14px);opacity:0;pointer-events:none;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px);transition:transform .45s cubic-bezier(.22,.8,.2,1), opacity .35s ease, height .4s ease}
   .open .tray{transform:none;opacity:1;pointer-events:auto}
-  .ctrl input[type=range]{width:64px}
+  .th{padding:12px 14px 6px;gap:8px;flex-wrap:wrap}
+  .th h2{font-size:14px}
+  .tb{gap:6px;flex-wrap:wrap;margin-left:auto}
+  .tb button{height:30px;padding:0 8px;font-size:11px}
+  .tb .sq{width:30px}
+  .tb svg{width:18px;height:18px}
+  .grid{padding:6px 10px 10px;gap:6px}
+  .card{padding:5px}
+  .ctrl{padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));gap:8px 10px;font-size:12px}
+  .ctrl input[type=range]{width:72px}
   .close-open .rig{left:50%}
   /* Close-up window on phones: covers the model area. The small button in its corner shrinks it to a thumbnail so you can see the full body. */
   .close{left:8px;right:8px;top:44px;bottom:8px;width:auto;height:auto}
@@ -361,9 +378,47 @@ body.painting .layer.sel{cursor:crosshair}
   .close.min .cbody{flex:none;height:140px;padding:6px}
   .close.min .seg,.close.min .cf{display:none}
   .close.min .ch{justify-content:flex-end;padding:6px 6px 0}
-  .left-panel{left:60px;top:48px;width:150px;gap:8px}
-  .ghost-btn{padding:6px 10px;font-size:11px}
-  .poses{max-height:22vh}
-  .close-open .left-panel{display:none}
+  .left-panel{display:none;left:14px;top:132px;width:min(220px, calc(100vw - 28px));gap:8px;align-items:stretch;max-height:calc(var(--sh) - 144px);overflow:auto;padding:8px;background:rgba(39,39,39,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(252,255,240,.12);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:6}
+  body.tools-open .left-panel{display:flex}
+  .scene-tools{gap:6px}
+  .scene-tools .ghost-btn{padding:7px 8px;font-size:11px}
+  .poses{max-height:28vh;padding:8px}
+  .poses-h{font-size:11px}
+  .pose img{height:72px}
+  .close-open .left-panel{display:none !important}
+}
+
+/* Extra-small phones (iPhone SE / 320px widths) */
+@media (max-width:420px){
+  body.open{--sh:42vh;--sh:42dvh}
+  .rig{--h:min(calc(var(--sh) - 6px), 88vw)}
+  .world{top:19%;height:56%;left:calc(50% - var(--h)*.168)}
+  .brand{font-size:20px;left:12px;top:8px}
+  :root{--action-size:32px;--action-gap:6px}
+  .acts{left:12px;top:36px;display:grid;grid-template-columns:repeat(3, var(--action-size));gap:6px;width:max-content}
+  .left-panel{left:12px;top:116px;width:min(190px, calc(100vw - 24px));max-height:calc(var(--sh) - 126px)}
+  .cb{width:max(22px,calc(var(--h)*.038));height:max(22px,calc(var(--h)*.038));border-width:1.5px}
+  .cb svg{width:56%;height:56%}
+  .scene-tools .ghost-btn{padding:6px 6px;font-size:10px}
+  .poses{max-height:24vh}
+  .pose img{height:64px}
+  .th{padding:8px 10px 4px}
+  .tb{gap:5px}
+  .tb button{height:28px;padding:0 7px;font-size:10px;border-radius:8px}
+  .tb .sq{width:28px}
+  .tb svg{width:18px;height:18px}
+  #bLooks{padding:0 7px}
+  .grid{grid-template-columns:repeat(3,1fr);gap:5px;padding:4px 8px 8px}
+  .card{padding:4px;border-radius:5px}
+  .card .x,.fav{width:22px;height:22px}
+  .fav svg{width:12px;height:12px}
+  .ctrl{padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:5px 7px;font-size:11px}
+  .ctrl label{gap:4px;font-size:10px}
+  .ctrl input[type=range]{width:52px}
+  .ctrl button{padding:4px 7px;font-size:10px}
+  .close{top:38px}
+  .seg button{height:28px;font-size:11px}
+  .cf{gap:8px;padding:8px 10px 10px}
+  .cf button{padding:4px 8px;font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){.world,.rig,.tray,.scene,.cb,.ib,.card,.fav,.card .x,.tb button,.ctrl button,.cf button,.seg button,.cmin,.fs-x{transition:none}}

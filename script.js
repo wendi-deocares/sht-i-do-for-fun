@@ -35,7 +35,9 @@ var ICONS = {
                 0 = straight right of the model, negative = up, positive = down.
                 -70 to 70 gives the half-moon in your mockup. Try -50 to 50 for a tighter arc.
    centerX / centerY: the middle point the curve wraps around. */
-var ARC = { radius: 41, start: -70, end: 70, centerX: 50, centerY: 50 };
+var ARC = window.matchMedia("(max-width:820px)").matches
+  ? { radius: 43, start: -58, end: 58, centerX: 58, centerY: 50 }   // mobile: shifted right and tighter so it covers less of the model
+  : { radius: 41, start: -70, end: 70, centerX: 50, centerY: 50 };
 
 /* ---------- A3. CATEGORIES ----------
    The ORDER here is the order of the buttons from top to bottom along the curve.
@@ -394,7 +396,7 @@ function pick(k) {
   else { S.cat = k; S.mode = "items"; cam(def(k).c); }
   refresh();
 }
-$("#rig").addEventListener("click", function (e) { var b = e.target.closest(".cb"); if (b) pick(b.dataset.c); });
+$("#rig").addEventListener("click", function (e) { var b = e.target.closest(".cb"); if (b) { document.body.classList.remove("tools-open"); pick(b.dataset.c); } });
 $("#bFull").onclick  = function () { cam(null); };
 $("#bReset").onclick = function () { pushUndo(); S.worn = {}; S.sel = null; save(); build(); refresh(); };
 $("#bUndo").onclick = undo;
@@ -415,6 +417,7 @@ function closeFs() {
   $("#fsStage").innerHTML = "";
 }
 $("#bFs").onclick = openFs;
+$("#bTools").onclick = function () { document.body.classList.toggle("tools-open"); };
 $("#fsClose").onclick = function (e) { e.stopPropagation(); closeFs(); };
 $("#fs").addEventListener("click", function (e) { if (e.target === $("#fs")) closeFs(); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#fs").classList.contains("on")) closeFs(); });
@@ -761,6 +764,7 @@ function paintAt(c,s,imgEl,clientX,clientY){
   });
 }
 world.addEventListener("pointerdown", function (e) {
+  document.body.classList.remove("tools-open");
   var rg = e.target.closest(".region");
   if (rg) {   // moving the fit box
     pushUndo();
