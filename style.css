@@ -138,7 +138,7 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
 
 /* ---------- 4 BUTTONS UNDER THE LOGO ---------- */
 .acts{position:absolute;z-index:3;left:22px;top:68px;display:flex;gap:var(--action-gap)}  /* left / top = where the row starts, under the logo */
-#bTools{display:none}
+#bTools{display:none !important}
 body.tools-open #bTools{background:rgba(252,255,240,.16)}
 .ib{
   width:var(--action-size);height:var(--action-size);
@@ -353,7 +353,7 @@ body.painting .layer.sel{cursor:crosshair}
   /* action buttons in a compact row on phones to save vertical space */
   :root{--action-size:36px;--action-gap:8px}
   .acts{left:14px;top:42px;display:grid;grid-template-columns:repeat(3, var(--action-size));gap:var(--action-gap);width:max-content;max-width:calc(100vw - 28px)}
-  #bTools{display:grid}
+  #bTools{display:grid !important}
   .close-open .acts{display:none}   /* the close-up window covers that corner on phones */
   /* smaller category arc buttons on phones, shifted right via JS ARC */
   .cb{width:max(24px,calc(var(--h)*.042));height:max(24px,calc(var(--h)*.042));border-width:2px}
