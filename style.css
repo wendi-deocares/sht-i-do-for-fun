@@ -178,7 +178,7 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
   background:var(--tray);border-radius:var(--tray-radius);
   display:flex;flex-direction:column;overflow:hidden;
   transform:translateX(calc(100% + 8vw));            /* hidden off-screen until a category is picked */
-  transition:transform .5s cubic-bezier(.2,.7,.2,1); /* slide speed */
+  transition:transform .55s cubic-bezier(.22,.8,.2,1); /* slide speed */
 }
 .open .tray{transform:none}
 .th{display:flex;align-items:center;justify-content:space-between;padding:14px var(--tray-pad) 8px}
@@ -220,6 +220,8 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
 .ctrl{padding:10px var(--tray-pad) 14px;border-top:1px solid rgba(39,39,39,.15);font-size:13px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;color:var(--dark);min-height:50px}
 .ctrl label{display:flex;align-items:center;gap:6px}
 .ctrl button{padding:5px 12px;font-size:13px}
+.ctrl button.on{background:var(--highlight);border-color:var(--highlight);color:var(--dark)}
+body.painting .layer.sel{cursor:crosshair}
 
 /* ---------- SLIDERS ----------
    Styled by hand so they look the same in Chrome, Safari, Firefox and Edge.
@@ -310,8 +312,8 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
   :root{--action-size:38px;--action-gap:10px}
   .acts{left:14px;top:48px;flex-direction:column}
   .close-open .acts{display:none}   /* the close-up window covers that corner on phones */
-  .tray{position:static;display:none;width:auto;height:calc(100vh - var(--sh));height:calc(100dvh - var(--sh));transform:none;border-radius:20px 20px 0 0}
-  .open .tray{display:flex}
+  .tray{position:static;display:flex;width:auto;height:calc(100vh - var(--sh));height:calc(100dvh - var(--sh));border-radius:20px 20px 0 0;transform:translateY(14px);opacity:0;pointer-events:none;overflow:hidden;transition:transform .45s cubic-bezier(.22,.8,.2,1), opacity .35s ease, height .4s ease}
+  .open .tray{transform:none;opacity:1;pointer-events:auto}
   .ctrl input[type=range]{width:64px}
   .close-open .rig{left:50%}
   /* Close-up window on phones: covers the model area. The small button in its corner shrinks it to a thumbnail so you can see the full body. */
