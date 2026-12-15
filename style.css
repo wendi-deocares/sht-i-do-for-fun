@@ -108,6 +108,7 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
   top:17%;height:66%;aspect-ratio:3/5;   /* top: how far down the model stands (was 12%) */
   transform-origin:0 0;
   transition:transform .6s cubic-bezier(.2,.7,.2,1);  /* camera zoom speed */
+  will-change:transform;
   touch-action:none;
 }
 .world img,.mini img,.cstage img{position:absolute;user-select:none;-webkit-user-drag:none;max-width:none}
@@ -360,8 +361,8 @@ body.painting .layer.sel{cursor:crosshair}
   #bTools{display:grid !important}
   .close-open .acts{display:none}   /* the close-up window covers that corner on phones */
   /* smaller category arc buttons on phones, shifted right via JS ARC */
-  .cb{width:max(24px,calc(var(--h)*.042));height:max(24px,calc(var(--h)*.042));border-width:2px}
-  .cb svg{width:56%;height:56%}
+  .cb{width:max(22px,calc(var(--h)*.038));height:max(22px,calc(var(--h)*.038));border-width:2px}
+  .cb svg{width:54%;height:54%}
   .tray{position:static;display:flex;width:auto;height:calc(100vh - var(--sh));height:calc(100dvh - var(--sh));border-radius:20px 20px 0 0;transform:translateY(14px);opacity:0;pointer-events:none;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px);transition:transform .45s cubic-bezier(.22,.8,.2,1), opacity .35s ease, height .4s ease}
   .open .tray{transform:none;opacity:1;pointer-events:auto}
   .th{padding:12px 14px 6px;gap:8px;flex-wrap:wrap}
@@ -401,8 +402,8 @@ body.painting .layer.sel{cursor:crosshair}
   :root{--action-size:32px;--action-gap:6px}
   .acts{left:12px;top:36px;display:grid;grid-template-columns:repeat(3, var(--action-size));gap:6px;width:max-content}
   .left-panel{left:12px;top:116px;width:min(190px, calc(100vw - 24px));max-height:calc(var(--sh) - 126px)}
-  .cb{width:max(38px,calc(var(--h)*.078));height:max(38px,calc(var(--h)*.078));border-width:2px}
-  .cb svg{width:58%;height:58%}
+  .cb{width:max(30px,calc(var(--h)*.062));height:max(30px,calc(var(--h)*.062));border-width:2px}
+  .cb svg{width:56%;height:56%}
   .scene-tools .ghost-btn{padding:6px 6px;font-size:10px}
   .poses{max-height:24vh}
   .pose img{height:64px}
