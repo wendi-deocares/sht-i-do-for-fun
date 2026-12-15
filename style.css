@@ -394,15 +394,15 @@ body.painting .layer.sel{cursor:crosshair}
 
 /* Extra-small phones (iPhone SE / 320px widths) */
 @media (max-width:420px){
-  body.open{--sh:42vh;--sh:42dvh}
-  .rig{--h:min(calc(var(--sh) - 6px), 88vw)}
-  .world{top:19%;height:56%;left:calc(50% - var(--h)*.168)}
+  body.open{--sh:58vh;--sh:58dvh}
+  .rig{--h:min(calc(var(--sh) - 4px), 120vw);top:calc((var(--sh) - var(--h))/2 + 6px)}
+  .world{top:14%;height:72%;left:calc(50% - var(--h)*.216)}
   .brand{font-size:20px;left:12px;top:8px}
   :root{--action-size:32px;--action-gap:6px}
   .acts{left:12px;top:36px;display:grid;grid-template-columns:repeat(3, var(--action-size));gap:6px;width:max-content}
   .left-panel{left:12px;top:116px;width:min(190px, calc(100vw - 24px));max-height:calc(var(--sh) - 126px)}
-  .cb{width:max(22px,calc(var(--h)*.038));height:max(22px,calc(var(--h)*.038));border-width:1.5px}
-  .cb svg{width:56%;height:56%}
+  .cb{width:max(38px,calc(var(--h)*.078));height:max(38px,calc(var(--h)*.078));border-width:2px}
+  .cb svg{width:58%;height:58%}
   .scene-tools .ghost-btn{padding:6px 6px;font-size:10px}
   .poses{max-height:24vh}
   .pose img{height:64px}
