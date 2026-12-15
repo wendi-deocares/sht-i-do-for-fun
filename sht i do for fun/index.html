@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Browser tab title -->
+<title>WD’s Wardrobe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- FONTS: the logo uses "Staatliches", everything else uses "Inter".
+     To change the logo font, pick another on fonts.google.com, replace the name
+     in this link, then update --font-logo in style.css -->
+<link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Your files. Keep all three in the same folder. -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ LEFT SIDE: the model scene ============ -->
+  <section class="scene">
+
+    <!-- LOGO TEXT: change the words here. Font/size/color: .brand in style.css -->
+    <div class="brand">WD’S WARDROBE</div>
+
+    <!-- BUTTONS UNDER THE LOGO
+         ICONS: each button holds a small <svg> drawn on a 24x24 grid.
+         To change an icon, replace the <path>/<circle> shapes inside the <svg>
+         (you can copy SVG icons from lucide.dev or heroicons.com, use the 24x24 version).
+         Button size, gap and position: --action-size, --action-gap and .acts in style.css -->
+    <div class="acts">
+      <!-- 1. Restart / clear outfit -->
+      <button class="ib" id="bReset" title="Clear outfit" aria-label="Clear outfit">
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg>
+      </button>
+      <!-- 2. Full body view -->
+      <button class="ib" id="bFull" title="Full body" aria-label="Full body">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.5"/><path d="M9 21v-6l-2-1 1-5h8l1 5-2 1v6z"/></svg>
+      </button>
+      <!-- 3. Save outfit -->
+      <button class="ib" id="bSave" title="Save outfit" aria-label="Save outfit">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+      </button>
+      <!-- 4. Upload model photo -->
+      <button class="ib" id="bModel" title="Upload model" aria-label="Upload model">
+        <svg viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>
+      </button>
+      <!-- 5. Fullscreen (model only) -->
+      <button class="ib" id="bFs" title="Fullscreen model" aria-label="Fullscreen model">
+        <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
+
+    <div class="rig" id="rig">
+      <div class="clip"><div class="world" id="world"></div></div>
+      <!-- The curved category buttons are created by script.js (see ICONS and CATS there) -->
+    </div>
+
+    <!-- ============ CLOSE-UP WINDOW (ears and hands) ============
+         Opens by itself when you pick Earrings, Bracelets or Rings.
+         Left / Right switch between the two ears (or hands), as they appear in the full-body picture.
+         "Upload photo" sets a close-up photo for the side you are on.
+         "Fit on model" lets you line the photo up with the ear/hand on the full-body model.
+         Colors, size and position: the .close rules in style.css. Settings: section A8 in script.js. -->
+    <div class="close" id="close">
+      <div class="ch">
+        <div class="seg" id="cSide">
+          <button data-s="L"></button>
+          <button data-s="R"></button>
+        </div>
+        <!-- phones only: shrinks the close-up so you can see the full body -->
+        <button class="cmin" id="cMin" title="Show or hide the full body" aria-label="Show or hide the full body">&#10530;</button>
+      </div>
+      <div class="cbody" id="cBody"><div class="cstage" id="cStage"></div></div>
+      <div class="cf">
+        <button id="cPhoto" title="Upload a close-up photo for this side">Upload photo</button>
+        <button id="cFit" title="Line the photo up with the full-body model">Fit on model</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIGHT SIDE: the tray ============ -->
+  <aside class="tray" id="tray">
+    <div class="th">
+      <h2 id="title"></h2>
+      <div class="tb">
+        <!-- Switches between your items and your saved looks. Change the word in script.js (search "Looks") -->
+        <button id="bLooks">Looks</button>
+        <!-- FAVORITES filter (heart). Shows only the items you hearted in this category. Every item card has its own heart too. -->
+        <button class="sq" id="bFav" title="Show favorites only" aria-label="Show favorites only" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        </button>
+        <!-- RANDOMIZE button (dice icon). Swap the <svg> contents to change the icon -->
+        <button class="sq" id="bRand" title="Randomize this category" aria-label="Randomize this category">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>   <!-- scrollable item cards -->
+    <div class="ctrl" id="ctrl"></div>   <!-- size / turn / tuck controls -->
+  </aside>
+</div>
+
+<!-- Hidden file pickers (used by the + card and the upload model button) -->
+<input type="file" id="fItems" accept="image/*" multiple hidden>
+<input type="file" id="fModel" accept="image/*" hidden>
+<input type="file" id="fClose" accept="image/*" hidden>   <!-- close-up photo of an ear or hand -->
+
+<!-- Fullscreen model view (opened by the fullscreen button) -->
+<div class="fs" id="fs" aria-hidden="true">
+  <button class="fs-x" id="fsClose" title="Close" aria-label="Close fullscreen">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+  </button>
+  <div class="fs-stage" id="fsStage"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

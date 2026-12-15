@@ -1,0 +1,295 @@
+/* =====================================================================
+   WD'S WARDROBE - style.css
+   Quick guide:
+     1. COLORS      -> first block below
+     2. SIZES/SPACING -> second block below
+     3. Everything else is grouped by part of the page, with notes.
+      (The ear / hand close-up window is the .close block, above the TRAY section.)
+   ===================================================================== */
+
+:root{
+  /* ---------- 1. COLORS (your palette) ---------- */
+  --bg:#272727;            /* page background, nero */
+  --title:#272727;         /* tray title text, nero (the tray is cream now) */
+  --highlight:#8fdd9d;     /* outline on worn items + "wearing something" dot, mint green */
+  --text:#fcfff0;          /* light text and unselected category button fill */
+  --dark:#272727;          /* dark text and icons (nero) */
+  --tray:#fcfff0;          /* tray background, cream white */
+  --dot-border:#fcfff0;    /* ring around the curved category buttons */
+  --btn-line:#fcfff0;      /* outline + icon color of the 4 buttons under the model (cream white) */
+  --btn-thick:2px;         /* outline thickness of those buttons and the tray buttons */
+  --grow:1.12;             /* how much a button grows when you hover it (1 = no growth) */
+  --floor:#131313;         /* oval shadow under the model */
+  --card-top:#fcfff0;      /* item card background, cream white. Different top/bottom colors make a gradient */
+  --card-bottom:#fcfff0;   /* item card background, bottom */
+
+  /* ---------- 2. SIZES AND SPACING ---------- */
+  --dot-size:.059;         /* category button size, as a fraction of the model area height (bigger number = bigger) */
+  --action-size:43px;      /* size of the 4 buttons under the logo */
+  --action-gap:12px;       /* space between those 4 buttons */
+  --tray-width:clamp(320px,33.5vw,490px);  /* tray width: min, preferred, max */
+  --tray-right:3.5%;       /* gap between tray and right edge of screen */
+  --tray-top:4.5%;         /* gap above tray */
+  --tray-bottom:5.5%;      /* gap below tray */
+  --tray-pad:16px;         /* padding inside the tray */
+  --card-gap:10px;         /* space between item cards */
+  --columns:3;             /* number of item cards per row */
+  --card-ratio:3/4;        /* card shape (width/height) */
+  --card-radius:6px;       /* card corner roundness */
+  --tray-radius:22px;      /* tray corner roundness */
+  /* MODEL CUT-OFF BORDER: how much of the model area is hidden on each side when the model zooms in.
+     Anything the model draws past these edges is invisible. Percentages of the model area.
+     --clip-bottom:11% stops the model just under its feet and floor shadow.
+     Raise it to cut the model off higher, lower it to let the model show further down. */
+  --clip-top:0%;
+  --clip-right:0%;
+  --clip-bottom:11%;
+  --clip-left:0%;
+  --font-logo:Staatliches,Impact,sans-serif;
+  --font-body:Inter,system-ui,sans-serif;
+
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);      /* keeps content clear of phone notches */
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.4 var(--font-body);   /* 14px = base text size */
+  overflow:hidden;
+  --sh:100vh;--sh:100dvh;           /* scene height (full screen) */
+}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--dark);outline-offset:3px}
+.app{position:relative}
+.scene{position:relative;height:var(--sh);overflow:hidden;transition:height .4s}
+
+/* ---------- LOGO ---------- */
+.brand{
+  position:absolute;z-index:3;
+  left:22px;top:16px;                /* logo position */
+  font:34px/1 var(--font-logo);      /* logo size */
+  letter-spacing:.03em;color:var(--text);   /* logo color: cream */
+}
+
+/* ---------- MODEL AREA ----------
+   .rig is a square that holds the model, the curved buttons and the 4 action buttons.
+   The model slides left when the tray opens. */
+.rig{
+  --h:min(var(--sh),72vw);           /* size of the square: screen height, but never wider than 72% of the screen width */
+  position:absolute;top:calc((var(--sh) - var(--h))/2);left:50%;
+  width:var(--h);height:var(--h);transform:translateX(-50%);
+  transition:left .5s cubic-bezier(.2,.7,.2,1);
+}
+/* Where the model sits when the tray is OPEN: .4 = 40% of the free space left of the tray.
+   Lower number = further left, higher = closer to the tray. */
+.open .rig{left:calc((100% - var(--tray-width))*.4)}
+/* When the close-up window (ears / hands) is open, the model sits further right to make room for it. */
+.close-open .rig{left:calc((100% - var(--tray-width))*.64)}
+/* .clip is the "window" the model is seen through. clip-path hides anything outside the
+   border set by the --clip-* values at the top of this file. */
+.clip{
+  position:absolute;inset:0;overflow:hidden;
+  clip-path:inset(var(--clip-top) var(--clip-right) var(--clip-bottom) var(--clip-left));
+  /* OPTIONAL SOFT EDGE: delete the clip-path line above and uncomment these two lines
+     to fade the model out at the bottom instead of a hard cut:
+  -webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 79%);
+  mask-image:linear-gradient(to bottom,#000 70%,transparent 79%); */
+}
+
+/* The model "stage". top / height control where the model stands and how big it is.
+   Bigger height = bigger model (keep the aspect-ratio as is, it matches the mannequin). */
+.world{
+  position:absolute;
+  left:calc(50% - var(--h)*.198);    /* centers it: .198 is half the model width (.66 * .6 / 2). If you change height below, update this: height% * .6 / 2 / 100 */
+  top:17%;height:66%;aspect-ratio:3/5;   /* top: how far down the model stands (was 12%) */
+  transform-origin:0 0;
+  transition:transform .6s cubic-bezier(.2,.7,.2,1);  /* camera zoom speed */
+  touch-action:none;
+}
+.world img,.mini img,.cstage img{position:absolute;user-select:none;-webkit-user-drag:none;max-width:none}
+.model{inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.floor{position:absolute;left:8%;width:84%;top:94%;height:6%;border-radius:50%;background:var(--floor)}  /* shadow oval */
+.layer{cursor:grab;touch-action:none}
+.layer.sel{filter:drop-shadow(0 0 2px #fff)}  /* glow around the item you are moving */
+
+/* ---------- CURVED CATEGORY BUTTONS ----------
+   Their positions come from ARC in script.js. Icons come from ICONS in script.js. */
+.cb{
+  position:absolute;
+  width:max(34px,calc(var(--h)*var(--dot-size)));   /* 34px = smallest size on phones */
+  height:max(34px,calc(var(--h)*var(--dot-size)));
+  transform:translate(-50%,-50%);border-radius:50%;
+  border:3px solid var(--dot-border);               /* ring thickness */
+  background:var(--text);color:var(--dark);         /* normal state: fill + icon color */
+  padding:0;display:grid;place-items:center;
+}
+.cb svg,.ib svg,.tb svg,.fav svg,.fs-x svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}  /* icon line thickness: stroke-width */
+.cb svg{width:60%;height:60%}                       /* icon size inside the button */
+.cb.on{background:transparent;border-color:#fff;color:#fff}   /* selected state */
+.cb i{                                              /* small dot = "you are wearing something from this category" */
+  position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;
+  background:var(--highlight);border:2px solid var(--bg);display:none;
+}
+.cb.has i{display:block}
+
+/* ---------- 4 BUTTONS UNDER THE LOGO ---------- */
+.acts{position:absolute;z-index:3;left:22px;top:68px;display:flex;gap:var(--action-gap)}  /* left / top = where the row starts, under the logo */
+.ib{
+  width:var(--action-size);height:var(--action-size);
+  border-radius:26%;border:var(--btn-thick) solid var(--btn-line);background:transparent;color:var(--btn-line);   /* 26% = rounded square, 50% = circle */
+  display:grid;place-items:center;padding:0;
+}
+.ib svg{width:62%;height:62%}
+
+/* ---------- FIT BOX (shown on the model while you press "Fit on model") ----------
+   The dashed box marks where the close-up photo sits on the full-body model. */
+.world .region{position:absolute;transform:translate(-50%,-50%);border:.6px dashed #fff;z-index:90;cursor:move;touch-action:none}
+.world .region img{left:0;top:0;width:100%;height:100%;opacity:.55;object-fit:fill;pointer-events:none}
+
+/* ---------- CLOSE-UP WINDOW (ears and hands) ----------
+   Position: left / top. Width follows the free space beside the model. Height: the second line. */
+.close{
+  display:none;position:absolute;z-index:5;
+  left:22px;top:132px;
+  width:clamp(250px,calc((100% - var(--tray-width))*.36 - 22px),400px);
+  height:min(calc(var(--sh) - 160px),540px);
+  background:var(--tray);border-radius:var(--tray-radius);
+  flex-direction:column;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25);
+}
+.close-open .close{display:flex}
+.ch{display:flex;gap:8px;align-items:center;padding:12px var(--tray-pad) 8px}
+.seg{display:flex;flex:1;gap:10px;padding:2px}
+.seg button{flex:1;height:32px;font-size:13px}
+.seg button.on{background:var(--highlight);color:var(--dark);font-weight:600}   /* selected side */
+.cmin{display:none;width:34px;height:34px;padding:0;font-size:16px}
+.cbody{flex:1;min-height:0;display:grid;place-items:center;padding:6px 12px}
+.cstage{position:relative;overflow:hidden;border-radius:10px;background:#4a4a50;touch-action:none}   /* the close-up photo area */
+.cstage .cphoto{left:0;top:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px var(--tray-pad) 14px;border-top:1px solid rgba(39,39,39,.15);font-size:13px;color:var(--dark)}
+.cf button{padding:5px 12px;font-size:13px}
+
+/* ---------- TRAY (right side) ---------- */
+.tray{
+  position:absolute;z-index:4;
+  right:var(--tray-right);top:var(--tray-top);bottom:var(--tray-bottom);width:var(--tray-width);
+  background:var(--tray);border-radius:var(--tray-radius);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(calc(100% + 8vw));            /* hidden off-screen until a category is picked */
+  transition:transform .5s cubic-bezier(.2,.7,.2,1); /* slide speed */
+}
+.open .tray{transform:none}
+.th{display:flex;align-items:center;justify-content:space-between;padding:14px var(--tray-pad) 8px}
+.th h2{margin:0;font-size:15px;font-weight:600;color:var(--title)}   /* tray title */
+.tb{display:flex;gap:10px}
+.tb button{height:34px;padding:0 12px;font-size:13px;display:flex;align-items:center;justify-content:center}
+.tb button.on svg{fill:var(--highlight);stroke:var(--dark)}   /* favorites filter is on */
+.tb .sq{width:34px;padding:0}
+.tb svg{width:24px;height:24px}                      /* dice icon size */
+
+/* ---------- ITEM CARDS ---------- */
+.grid{
+  overflow:auto;display:grid;flex:1;min-height:0;align-content:start;
+  grid-template-columns:repeat(var(--columns),1fr);
+  gap:var(--card-gap);padding:6px var(--tray-pad) var(--tray-pad);
+}
+.card{
+  position:relative;aspect-ratio:var(--card-ratio);border-radius:var(--card-radius);
+  background:linear-gradient(var(--card-top),var(--card-bottom));
+  color:var(--dark);display:flex;align-items:center;justify-content:center;
+  padding:8px;                                       /* space between card edge and your photo */
+  cursor:pointer;
+  border:2px solid var(--dark);                      /* thin dark edge so the cream card shows on the cream tray */
+}
+.card img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.card.worn{outline:3px solid var(--highlight);outline-offset:1px}          /* outline on worn item */
+.card .x{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;line-height:1;font-size:14px;border-radius:7px;border:2px solid var(--dark);background:transparent;color:var(--dark);z-index:3}  /* delete button */
+/* FAVORITE heart on each card (top left) */
+.fav{position:absolute;left:4px;top:4px;width:24px;height:24px;padding:0;border-radius:7px;border:2px solid var(--dark);background:transparent;color:var(--dark);display:grid;place-items:center;z-index:3}
+.fav svg{width:16px;height:16px}
+.fav.on svg{fill:var(--highlight);stroke:var(--dark)}   /* a favorited item: heart filled mint */
+.card.look{padding:0;aspect-ratio:3/5;overflow:hidden}   /* saved-look cards are taller */
+.mini{position:absolute;inset:6% 6% 4%}                  /* margins around the saved-look preview */
+.add{flex-direction:column;gap:2px;background:transparent;color:var(--dark);border:2px dashed rgba(39,39,39,.5);text-align:center;font-size:12px}
+.add b{font-size:24px;font-weight:500}
+.hint{grid-column:1/-1;margin:0;color:#6a6e66;font-size:13px}
+
+/* ---------- CONTROLS at the bottom of the tray (size / turn / tuck) ---------- */
+.ctrl{padding:10px var(--tray-pad) 14px;border-top:1px solid rgba(39,39,39,.15);font-size:13px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;color:var(--dark);min-height:50px}
+.ctrl label{display:flex;align-items:center;gap:6px}
+.ctrl input{width:84px;accent-color:var(--dark)}    /* slider length + color */
+.ctrl button{padding:5px 12px;font-size:13px}
+
+/* ---------- POP-UP MESSAGE ---------- */
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--dark);color:var(--text);padding:9px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+
+/* ---------- BUTTON LOOK ----------
+   Thick outline, no fill. The curved buttons (.cb, circles) and the 4 buttons under the model (.ib, rounded
+   squares) are styled above. These are the buttons in the tray and close-up window: the same thick outline,
+   in dark so it shows on the cream. Thickness: --btn-thick at the top of this file. */
+.tb button,.ctrl button,.cf button,.seg button,.cmin{
+  border:var(--btn-thick) solid var(--dark);background:transparent;color:var(--dark);border-radius:10px;
+}
+.seg button.on,.cf button.on{background:var(--dark);color:var(--text);font-weight:600}   /* selected Left / Right, or Fit on model switched on: colors swap */
+
+/* ---------- HOVER ANIMATION ----------
+   A button grows when the mouse is on it and eases back down when it leaves (amount: --grow at the top).
+   Pressing squeezes it a little. Only on devices with a mouse, and not if reduced motion is on. */
+.cb,.ib,.tb button,.ctrl button,.cf button,.seg button,.cmin,.card .x,.fav,.card,.fs-x{
+  transition:scale .28s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s,color .2s;   /* the curve gives a small bounce */
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .cb:hover,.ib:hover,.tb button:hover,.ctrl button:hover,.cf button:hover,.seg button:hover,.cmin:hover,.card .x:hover,.fav:hover,.fs-x:hover{scale:var(--grow)}
+  .card:hover{scale:1.04}   /* cards grow a little less */
+}
+.cb:active,.ib:active,.tb button:active,.ctrl button:active,.cf button:active,.seg button:active,.cmin:active,.card .x:active,.fav:active,.fs-x:active{scale:.92}
+
+/* ---------- PHONE LAYOUT (screens 820px wide or less) ----------
+   Model on top, tray underneath. */
+/* ---------- FULLSCREEN MODEL VIEW ----------
+   Opened by the fullscreen button. Shows only the model (+ worn items) on a dark backdrop. */
+.fs{
+  position:fixed;inset:0;z-index:120;display:none;
+  align-items:center;justify-content:center;
+  background:rgba(0,0,0,.88);
+}
+.fs.on{display:flex}
+.fs-stage{
+  position:relative;
+  aspect-ratio:3/5;
+  width:min(92vw, calc(92svh * 3 / 5));
+}
+.fs-stage img{position:absolute;user-select:none;-webkit-user-drag:none;max-width:none}
+.fs-stage .layer{cursor:default}
+.fs-x{
+  position:absolute;top:16px;right:16px;z-index:2;
+  width:44px;height:44px;border-radius:50%;
+  border:3px solid #fff;background:transparent;color:#fff;
+  padding:0;display:grid;place-items:center;cursor:pointer;
+}
+.fs-x svg{width:62%;height:62%}
+
+@media (max-width:820px){
+  body.open{--sh:50vh;--sh:50dvh}        /* when the tray is open, the model area takes 50% of the screen height. Change 50 to give the model more/less room */
+  .rig{--h:min(var(--sh),100vw)}
+  .open .rig{left:50%}
+  .brand{font-size:24px;left:14px;top:10px}
+  /* the 4 buttons stack in a column down the left side, clear of the model */
+  :root{--action-size:38px;--action-gap:10px}
+  .acts{left:14px;top:48px;flex-direction:column}
+  .close-open .acts{display:none}   /* the close-up window covers that corner on phones */
+  .tray{position:static;display:none;width:auto;height:calc(100vh - var(--sh));height:calc(100dvh - var(--sh));transform:none;border-radius:20px 20px 0 0}
+  .open .tray{display:flex}
+  .ctrl input{width:64px}
+  .close-open .rig{left:50%}
+  /* Close-up window on phones: covers the model area. The small button in its corner shrinks it to a thumbnail so you can see the full body. */
+  .close{left:8px;right:8px;top:44px;bottom:8px;width:auto;height:auto}
+  .cmin{display:block}
+  .close.min{right:auto;bottom:auto;width:104px}
+  .close.min .cbody{flex:none;height:140px;padding:6px}
+  .close.min .seg,.close.min .cf{display:none}
+  .close.min .ch{justify-content:flex-end;padding:6px 6px 0}
+}
+@media (prefers-reduced-motion:reduce){.world,.rig,.tray,.scene,.cb,.ib,.card,.fav,.card .x,.tb button,.ctrl button,.cf button,.seg button,.cmin,.fs-x{transition:none}}
