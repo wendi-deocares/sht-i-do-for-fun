@@ -117,8 +117,23 @@ var WORLD_ASPECT = 0.6;  // model box width / height. Matches aspect-ratio:3/5 o
 /* Pictures shown in the close-up window until you upload a photo */
 var PH = {
   ear:  svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#4a4a50"/><path d="M150 50c70 0 92 70 78 130-9 40-30 70-38 100-6 28-38 34-52 14-12-18 4-34-6-56-22-46-52-90-34-134 10-26 28-54 52-54z" fill="#e6c3a8"/><path d="M150 100c36 0 46 40 36 78-8 28-22 44-24 64-30-34-62-74-54-110 4-18 20-32 42-32z" fill="#d3a98a"/><text x="150" y="378" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#dddddd">Upload a close-up ear photo</text></svg>'),
-  hand: svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#4a4a50"/><g fill="#e6c3a8"><rect x="82" y="110" width="30" height="120" rx="15"/><rect x="118" y="70" width="32" height="160" rx="16"/><rect x="156" y="85" width="30" height="145" rx="15"/><rect x="192" y="125" width="27" height="110" rx="13"/><rect x="85" y="170" width="140" height="110" rx="30"/><rect x="105" y="260" width="100" height="100"/><rect x="40" y="190" width="30" height="100" rx="15" transform="rotate(-35 55 240)"/></g><text x="150" y="385" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#dddddd">Upload a close-up hand photo</text></svg>')
+  hand: {
+    L: "assets/default_lefthand.png",
+    R: "assets/default_righthand.png"
+  }
 };
+function defaultClosePhoto(part, side) {
+  var v = PH[part];
+  var src = (v && typeof v === "object") ? (v[side] || v.L || v.R) : v;
+  if (src && !AR[part + "-" + side]) {
+    var im = new Image();
+    im.onload = function () {
+      if (!AR[part + "-" + side]) { AR[part + "-" + side] = im.naturalWidth / im.naturalHeight; if (S.cat && def(S.cat) && def(S.cat).close === part) { renderClose(); if (S.fit) build(); } }
+    };
+    im.src = src;
+  }
+  return src;
+}
 
 
 /* =====================================================================
@@ -126,11 +141,11 @@ var PH = {
    ===================================================================== */
 
 var S = { items:[], worn:{}, looks:[], model:null, cat:null, mode:"items", sel:null,
-          side:"L", fit:false, cmin:false, regions:{}, favs:{}, favOnly:false };
+          side:"L", fit:false, cmin:false, regions:{}, favs:{}, favOnly:false, poses:[], poseId:null };
 var P = {}, AR = {};   // P: close-up photos (data URLs) by "ear-L" etc.   AR: their width/height shapes
 try {
   var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-  if (saved) { S.items = saved.items || []; S.worn = saved.worn || {}; S.looks = saved.looks || []; S.model = saved.model || null; S.regions = saved.regions || {}; S.favs = saved.favs || {}; }
+  if (saved) { S.items = saved.items || []; S.worn = saved.worn || {}; S.looks = saved.looks || []; S.model = saved.model || null; S.regions = saved.regions || {}; S.favs = saved.favs || {}; S.poses = saved.poses || []; S.poseId = saved.poseId || null; }
 } catch (e) {}
 
 var $ = function (s) { return document.querySelector(s); };
@@ -166,12 +181,12 @@ function curEntry() {
 norm(S.worn); S.looks.forEach(function (l) { norm(l.worn); });
 
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items:S.items, worn:S.worn, looks:S.looks, model:S.model, regions:S.regions, favs:S.favs })); }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items:S.items, worn:S.worn, looks:S.looks, model:S.model, regions:S.regions, favs:S.favs, poses:S.poses, poseId:S.poseId })); }
   catch (e) { toast("Storage is full. Remove a few items to save more."); }
 }
 var undoStack = [], redoStack = [], undoMax = 80, undoLock = false, keyGesture = false;
 function snapshotState() {
-  return JSON.stringify({ items:S.items, worn:S.worn, looks:S.looks, model:S.model, regions:S.regions, favs:S.favs });
+  return JSON.stringify({ items:S.items, worn:S.worn, looks:S.looks, model:S.model, regions:S.regions, favs:S.favs, poses:S.poses, poseId:S.poseId });
 }
 function pushUndo() {
   if (undoLock) return;
@@ -185,7 +200,7 @@ function restoreSnapshot(snap) {
   try {
     var d = JSON.parse(snap);
     S.items = d.items||[]; S.worn = d.worn||{}; S.looks = d.looks||[]; S.model = d.model||null;
-    S.regions = d.regions||{}; S.favs = d.favs||{};
+    S.regions = d.regions||{}; S.favs = d.favs||{}; S.poses = d.poses||[]; S.poseId = d.poseId||null;
     if (S.sel && !anyWorn(S.sel) && !S.worn[S.sel]) S.sel = null;
     masks = {};
     save(); build(); refresh();
@@ -291,7 +306,7 @@ function placeStage(el, c, w) {
 function build() {  // redraws the model and everything it's wearing
   world.innerHTML = '<div class="floor"></div>'; els = {};
   var m = document.createElement("img");
-  m.className = "model"; m.alt = "Model"; m.src = S.model || MANNEQ; world.appendChild(m);
+  m.className = "model"; m.alt = "Model"; m.src = S.model || "assets/default_pose.png"; world.appendChild(m);
   Object.keys(S.worn).forEach(function (c) {
     var d = def(c);
     if (!d) { delete S.worn[c]; return; }
@@ -309,7 +324,7 @@ function build() {  // redraws the model and everything it's wearing
   });
   if (S.fit && S.cat && def(S.cat).close) {   // the dashed "fit" box
     var rg = document.createElement("div"), ri = new Image();
-    rg.className = "region"; ri.src = P[curKey()] || PH[def(S.cat).close]; rg.appendChild(ri); world.appendChild(rg);
+    rg.className = "region"; ri.src = P[curKey()] || defaultClosePhoto(def(S.cat).close, S.side); rg.appendChild(ri); world.appendChild(rg);
     updateRegionEl();
   }
   mark();
@@ -372,7 +387,7 @@ function arcState() {
     b.classList.toggle("has", anyWorn(b.dataset.c));
   });
 }
-function refresh() { document.body.classList.toggle("open", !!S.cat); arcState(); renderGrid(); renderCtrl(); renderClose(); }
+function refresh() { document.body.classList.toggle("open", !!S.cat); arcState(); renderGrid(); renderCtrl(); renderClose(); renderPoses(); }
 function pick(k) {
   var wasFit = S.fit; S.fit = false; if (wasFit) build();
   if (S.cat === k) { S.cat = null; cam(null); }          // pressing the same button again closes the tray
@@ -414,7 +429,7 @@ function renderStage(part) {
   var st = $("#cStage"), key = part + "-" + S.side;
   st.innerHTML = ""; sEls = {};
   var ph = document.createElement("img");
-  ph.className = "cphoto"; ph.src = P[key] || PH[part]; ph.alt = ""; ph.draggable = false; st.appendChild(ph);
+  ph.className = "cphoto"; ph.src = P[key] || defaultClosePhoto(part, S.side); ph.alt = ""; ph.draggable = false; st.appendChild(ph);
   CATS.forEach(function (cc) {
     if (cc.close !== part) return;
     var w = ent(cc.k, S.side), it = w && find(w.id); if (!it) return;
@@ -491,7 +506,7 @@ stage.addEventListener("pointercancel", endSDrag);
 /* ----- tray: item cards and saved looks ----- */
 function mini(L) {  // small preview of a saved look
   var d = document.createElement("div"); d.className = "mini";
-  var m = new Image(); m.className = "model"; m.src = S.model || MANNEQ; d.appendChild(m);
+  var m = new Image(); m.className = "model"; m.src = L.model || S.model || "assets/default_pose.png"; d.appendChild(m);
   Object.keys(L.worn).forEach(function (c) {
     var dd = def(c); if (!dd) return;
     sides(c).forEach(function (s) {
@@ -511,7 +526,7 @@ function renderGrid() {
       var c = document.createElement("div");
       c.className = "card look"; c.dataset.look = L.id; c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", "Load saved look");
       c.appendChild(mini(L));
-      c.insertAdjacentHTML("beforeend", '<button class="x" data-dellook="' + L.id + '" aria-label="Delete look">Ã—</button>');
+      c.insertAdjacentHTML("beforeend", '<button class="x" data-dellook="' + L.id + '" aria-label="Delete look">×</button>');
       g.appendChild(c);
     });
     if (!S.looks.length) g.innerHTML = '<p class="hint">No looks yet. Dress the model, then press the save button under it.</p>';
@@ -526,7 +541,7 @@ function renderGrid() {
     var on = isWorn(i.cat, i.id), fv = !!S.favs[i.id];
     h += '<div class="card' + (on ? " worn" : "") + '" data-id="' + i.id + '" role="button" tabindex="0" aria-label="' + i.name + '"><img src="' + i.src + '" alt="">' +
          '<button class="fav' + (fv ? " on" : "") + '" data-fav="' + i.id + '" aria-pressed="' + fv + '" aria-label="' + (fv ? "Remove from favorites" : "Add to favorites") + '"><svg viewBox="0 0 24 24">' + ICONS.heart + '</svg></button>' +
-         (S.items.length ? '<button class="x" data-del="' + i.id + '" aria-label="Remove from closet">Ã—</button>' : "") + '</div>';
+         (S.items.length ? '<button class="x" data-del="' + i.id + '" aria-label="Remove from closet">×</button>' : "") + '</div>';
   });
   if (!n) h += S.favOnly ? '<p class="hint">No favorites here yet. Tap the heart on an item to add it.</p>'
                          : '<p class="hint">Nothing here yet. Add transparent PNG photos of your ' + d.n.toLowerCase() + '.</p>';
@@ -540,7 +555,7 @@ $("#grid").onclick = function (e) {
   var lk = e.target.closest("[data-look]");
   if (lk) {
     var L = S.looks.find(function (l) { return l.id === lk.dataset.look; });
-    if (L) { pushUndo(); S.worn = JSON.parse(JSON.stringify(L.worn)); S.sel = null; save(); build(); cam(null); arcState(); renderClose(); toast("Look loaded"); }
+    if (L) { pushUndo(); S.worn = JSON.parse(JSON.stringify(L.worn)); S.sel = null; if (L.model !== undefined) { S.model = L.model; S.poseId = L.poseId || null; } save(); build(); cam(null); refresh(); toast("Look loaded"); }
     return;
   }
   var d = e.target.closest("[data-del]");
@@ -665,7 +680,7 @@ $("#bRand").onclick = function () {
 $("#bSave").onclick = function () {
   if (!Object.keys(S.worn).length) { toast("Dress the model first, then save the outfit."); return; }
   pushUndo();
-  S.looks.push({ id:"l" + Date.now(), worn:JSON.parse(JSON.stringify(S.worn)) }); save();
+  S.looks.push({ id:"l" + Date.now(), worn:JSON.parse(JSON.stringify(S.worn)), model:S.model || null, poseId:S.poseId || null }); save();
   toast("Saved as look " + S.looks.length + ". Find it under Looks in the tray.");
   if (S.mode === "looks") renderGrid();
 };
@@ -923,12 +938,269 @@ $("#fItems").onchange = function (e) {
   });
   e.target.value = "";
 };
-$("#bModel").onclick = function () { $("#fModel").click(); };
+function randomizeAll() {
+  var items = all();
+  if (!items.length) { toast("Add some items first, then randomize."); return; }
+  pushUndo();
+  S.worn = {};
+  CATS.forEach(function(c){
+    var list = items.filter(function(i){ return i.cat === c.k; });
+    if (!list.length) return;
+    var chance = (RANDOM_CHANCE[c.k] == null) ? 1 : RANDOM_CHANCE[c.k];
+    if (Math.random() > chance) return;
+    var it = list[Math.floor(Math.random() * list.length)], d = c.d;
+    if (c.close) S.worn[c.k] = { L:mk(it.id, c.cd, false), R:mk(it.id, c.cd, true) };
+    else S.worn[c.k] = { id:it.id, x:d.x, y:d.y, w:d.w, r:0, f:false, t:(c.k === "top" && Math.random() < RANDOM_TUCK_CHANCE) ? TUCK_DEFAULT : 0 };
+  });
+  S.sel = null;
+  save(); build(); refresh();
+}
+$("#bRandAll").onclick = randomizeAll;
+// (kept for compatibility if triggered elsewhere)
 $("#fModel").onchange = function (e) {
   var f = e.target.files[0]; if (!f) return;
-  shrink(f, MODEL_IMAGE_MAX_PX, function (u) { pushUndo(); S.model = u; save(); build(); });
+  shrink(f, MODEL_IMAGE_MAX_PX, function (u) {
+    pushUndo();
+    var p = { id:"p"+Date.now()+Math.random().toString(36).slice(2,6), name:(f.name||"Pose").replace(/\.[^.]+$/,""), src:u };
+    S.poses.push(p);
+    S.poseId = p.id;
+    S.model = u;
+    save(); build(); renderPoses();
+  });
   e.target.value = "";
 };
+
+/* ----- poses ----- */
+function renderPoses() {
+  var list = $("#posesList");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!S.poses.length) {
+    var empty = document.createElement("p");
+    empty.className = "hint";
+    empty.style.padding = "8px 4px";
+    empty.textContent = "No poses yet. Upload pose photos to switch between them.";
+    list.appendChild(empty);
+    return;
+  }
+  S.poses.forEach(function(p){
+    var card = document.createElement("div");
+    card.className = "pose" + (S.poseId === p.id ? " on" : "");
+    card.dataset.pose = p.id;
+    card.tabIndex = 0;
+    card.setAttribute("role","button");
+    var img = document.createElement("img");
+    img.src = p.src; img.alt = p.name || "Pose"; img.draggable = false;
+    var x = document.createElement("button");
+    x.className = "x"; x.dataset.delpose = p.id; x.type = "button"; x.title = "Remove pose"; x.setAttribute("aria-label","Remove pose"); x.textContent = "×";
+    var name = document.createElement("div");
+    name.className = "pose-name"; name.textContent = p.name || "Pose";
+    card.appendChild(img); card.appendChild(x); card.appendChild(name);
+    list.appendChild(card);
+  });
+}
+$("#bPoseAdd").onclick = function(){ $("#fPose").click(); };
+$("#fPose").onchange = function(e){
+  var files = Array.prototype.slice.call(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(function(f){
+    shrink(f, MODEL_IMAGE_MAX_PX, function(u){
+      pushUndo();
+      var p = { id:"p"+Date.now()+Math.random().toString(36).slice(2,6), name:f.name.replace(/\.[^.]+$/,""), src:u };
+      S.poses.push(p);
+      S.poseId = p.id;
+      S.model = u;
+      save(); build(); renderPoses();
+    });
+  });
+  e.target.value = "";
+};
+$("#posesList").onclick = function(e){
+  var del = e.target.closest("[data-delpose]");
+  if (del) {
+    pushUndo();
+    var id = del.dataset.delpose;
+    S.poses = S.poses.filter(function(p){ return p.id !== id; });
+    if (S.poseId === id) {
+      var next = S.poses[0];
+      S.poseId = next ? next.id : null;
+      S.model = next ? next.src : null;
+    }
+    save(); build(); renderPoses();
+    return;
+  }
+  var card = e.target.closest("[data-pose]");
+  if (!card) return;
+  var p = S.poses.find(function(x){ return x.id === card.dataset.pose; });
+  if (!p) return;
+  pushUndo();
+  S.poseId = p.id;
+  S.model = p.src;
+  save(); build(); renderPoses();
+};
+
+/* ----- backup export / import ----- */
+function downloadBlob(blob, name) {
+  var a = document.createElement("a");
+  var url = URL.createObjectURL(blob);
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function idbClear() {
+  return db().then(function (d) {
+    return new Promise(function (res, rej) {
+      var t = d.transaction("photos", "readwrite");
+      t.objectStore("photos").clear();
+      t.oncomplete = res; t.onerror = function () { rej(t.error); };
+    });
+  }).catch(function(){});
+}
+function savePhotosAll() {
+  return idbClear().then(function(){
+    var keys = Object.keys(P);
+    return Promise.all(keys.map(function(k){ return idbSet(k, P[k]); }));
+  }).catch(function(){});
+}
+function exportBackup() {
+  var data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { items:S.items, worn:S.worn, looks:S.looks, model:S.model, regions:S.regions, favs:S.favs, poses:S.poses, poseId:S.poseId },
+    photos: P
+  };
+  downloadBlob(new Blob([JSON.stringify(data)], { type: "application/json" }), "wds-wardrobe-backup.json");
+  toast("Backup exported.");
+}
+function importBackup(file) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    try {
+      var d = JSON.parse(fr.result);
+      var payload = d.data || d;
+      if (!payload || typeof payload !== "object") throw new Error("bad");
+      pushUndo();
+      S.items = payload.items || [];
+      S.worn = payload.worn || {};
+      S.looks = payload.looks || [];
+      S.model = payload.model || null;
+      S.regions = payload.regions || {};
+      S.favs = payload.favs || {};
+      S.poses = payload.poses || [];
+      S.poseId = payload.poseId || null;
+      S.sel = null;
+      P = {}; AR = {};
+      var photos = d.photos || payload.photos || {};
+      Object.keys(photos).forEach(function(k){ if (photos[k]) { P[k] = photos[k]; measure(k, photos[k]); } });
+      savePhotosAll();
+      masks = {};
+      save(); build(); refresh();
+      toast("Backup imported.");
+    } catch (e) {
+      toast("Could not import that backup file.");
+    }
+  };
+  fr.readAsText(file);
+}
+$("#bExport").onclick = exportBackup;
+$("#bImport").onclick = function () { $("#fImport").click(); };
+$("#fImport").onchange = function (e) {
+  var f = e.target.files[0]; if (!f) return;
+  importBackup(f);
+  e.target.value = "";
+};
+
+/* ----- export outfit as a photo ----- */
+function loadImg(src) {
+  return new Promise(function (res) {
+    if (!src) { res(null); return; }
+    var im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = function(){ res(null); };
+    im.src = src;
+  });
+}
+function drawContain(ctx, img, x,y,w,h) {
+  var ir = img.naturalWidth / img.naturalHeight;
+  var br = w / h;
+  var dw, dh, dx, dy;
+  if (ir > br) { dw = w; dh = w / ir; dx = x; dy = y + (h-dh)/2; }
+  else { dh = h; dw = h * ir; dx = x + (w-dw)/2; dy = y; }
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+async function exportOutfitPhoto() {
+  var W = 1200, H = Math.round(W / WORLD_ASPECT);
+  var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  var ctx = cv.getContext("2d");
+  var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#d7d6d2';
+  var floor = getComputedStyle(document.documentElement).getPropertyValue('--floor').trim() || '#848484';
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+  // floor shadow
+  ctx.fillStyle = floor;
+  ctx.beginPath();
+  ctx.ellipse(W*0.5, H*0.97, W*0.42, H*0.03, 0, 0, Math.PI*2);
+  ctx.fill();
+  // model
+  var modelImg = await loadImg(S.model || "assets/default_pose.png");
+  if (modelImg) drawContain(ctx, modelImg, 0, 0, W, H);
+
+  var drawables = [];
+  Object.keys(S.worn).forEach(function (c, ci) {
+    var d = def(c); if (!d) return;
+    sides(c).forEach(function (s, si) {
+      var w = ent(c,s), it = w && find(w.id);
+      if (!w || !it) return;
+      var z = (s == null && c === "top" && w.t > 0) ? 15 : ((w.z != null) ? w.z : d.d.z);
+      drawables.push({ c:c, s:s, w:w, it:it, z:z, order: ci*10+si });
+    });
+  });
+  drawables.sort(function(a,b){ return a.z - b.z || a.order - b.order; });
+
+  for (var i=0;i<drawables.length;i++) {
+    var d0 = drawables[i], w = d0.w, it = d0.it;
+    var img = await loadImg(it.src);
+    if (!img) continue;
+    var pos = d0.s ? toWorld(d0.c, d0.s, w) : { x:w.x, y:w.y, w:w.w };
+    var dw = pos.w/100 * W;
+    var dh = dw * (img.naturalHeight / img.naturalWidth);
+    var dx = pos.x/100 * W;
+    var dy = pos.y/100 * H;
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.rotate((w.r||0) * Math.PI/180);
+    ctx.scale(w.f ? -1 : 1, 1);
+    if (!d0.s && d0.c === "top" && w.t > 0) {
+      var clipH = dh * (1 - w.t/100);
+      ctx.beginPath();
+      ctx.rect(-dw/2, -dh/2, dw, clipH);
+      ctx.clip();
+    }
+    if (w.mask) {
+      var maskImg = await loadImg(w.mask);
+      if (maskImg) {
+        var off = document.createElement("canvas");
+        off.width = Math.max(1, Math.round(dw));
+        off.height = Math.max(1, Math.round(dh));
+        var octx = off.getContext("2d");
+        octx.drawImage(img, 0, 0, off.width, off.height);
+        octx.globalCompositeOperation = "destination-in";
+        octx.drawImage(maskImg, 0, 0, off.width, off.height);
+        ctx.drawImage(off, -dw/2, -dh/2, dw, dh);
+        ctx.restore();
+        continue;
+      }
+    }
+    ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
+    ctx.restore();
+  }
+
+  cv.toBlob(function(blob){
+    if (!blob) { toast("Could not save photo."); return; }
+    downloadBlob(blob, "wds-outfit.png");
+    toast("Outfit photo saved.");
+  }, "image/png");
+}
+$("#bPhoto").onclick = function () { exportOutfitPhoto().catch(function(){ toast("Could not save photo."); }); };
 
 /* ----- start ----- */
 buildArc(); build(); cam(null); refresh(); loadPhotos();

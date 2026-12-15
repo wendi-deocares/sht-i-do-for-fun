@@ -223,6 +223,44 @@ button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid v
 .ctrl button.on{background:var(--highlight);border-color:var(--highlight);color:var(--dark)}
 body.painting .layer.sel{cursor:crosshair}
 
+/* ---------- LEFT PANEL (scene tools + poses) ---------- */
+.left-panel{position:absolute;z-index:3;left:22px;top:112px;width:calc(5 * var(--action-size) + 4 * var(--action-gap));display:flex;flex-direction:column;gap:10px}
+.scene-tools{display:flex;flex-direction:column;gap:8px}
+.ghost-btn{
+  background:transparent;
+  color:var(--dark);
+  border:1px solid rgba(39,39,39,.45);
+  border-radius:999px;
+  padding:8px 12px;
+  font-size:12px;
+  line-height:1.2;
+  cursor:pointer;
+  text-align:center;
+}
+.ghost-btn:hover{background:rgba(39,39,39,.06)}
+.ghost-btn-sm{padding:5px 10px;font-size:11px}
+.scene-tools .ghost-btn{
+  background:transparent;
+  color:var(--text);
+  border:1px solid var(--text);
+  border-radius:10px;
+  padding:8px 12px;
+  font-size:12px;
+  width:100%;
+}
+.scene-tools .ghost-btn:hover{background:rgba(252,255,240,.08)}
+.poses{width:100%;max-height:38vh;display:flex;flex-direction:column;gap:8px;
+  background:rgba(235,236,237,.88);border:1px solid rgba(39,39,39,.14);border-radius:14px;padding:10px;backdrop-filter:blur(4px)}
+.poses-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--dark)}
+.poses-list{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding-right:2px}
+.pose{position:relative;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f7f7f5;cursor:pointer;flex:0 0 auto}
+.pose.on{border-color:var(--highlight);box-shadow:0 0 0 2px rgba(164,255,79,.25)}
+.pose img{width:100%;height:84px;object-fit:contain;display:block;background:#ececeb}
+.pose .x{position:absolute;top:4px;right:4px;width:20px;height:20px;padding:0;border-radius:999px;font-size:12px;line-height:1;border:1px solid var(--dark);background:rgba(252,255,240,.92);color:var(--dark);z-index:3;display:grid;place-items:center;cursor:pointer}
+.pose .x:hover{scale:var(--grow)}
+.pose-name{font-size:10px;padding:4px 6px;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.close-open .left-panel{display:none}
+
 /* ---------- SLIDERS ----------
    Styled by hand so they look the same in Chrome, Safari, Firefox and Edge.
    Length: width below (phones: see the phone section). Thumb size: 16px. Track height: 6px. */
@@ -323,5 +361,9 @@ body.painting .layer.sel{cursor:crosshair}
   .close.min .cbody{flex:none;height:140px;padding:6px}
   .close.min .seg,.close.min .cf{display:none}
   .close.min .ch{justify-content:flex-end;padding:6px 6px 0}
+  .left-panel{left:60px;top:48px;width:150px;gap:8px}
+  .ghost-btn{padding:6px 10px;font-size:11px}
+  .poses{max-height:22vh}
+  .close-open .left-panel{display:none}
 }
 @media (prefers-reduced-motion:reduce){.world,.rig,.tray,.scene,.cb,.ib,.card,.fav,.card .x,.tb button,.ctrl button,.cf button,.seg button,.cmin,.fs-x{transition:none}}

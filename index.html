@@ -5,8 +5,8 @@
 <!-- Browser tab title -->
 <title>WD’s Wardrobe</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="icon.png" type="image/png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon.png">
 
 <!-- FONTS: the logo uses "Staatliches", everything else uses "Inter".
      To change the logo font, pick another on fonts.google.com, replace the name
@@ -45,14 +45,30 @@
       <button class="ib" id="bSave" title="Save outfit" aria-label="Save outfit">
         <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
       </button>
-      <!-- 4. Upload model photo -->
-      <button class="ib" id="bModel" title="Upload model" aria-label="Upload model">
-        <svg viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>
+      <!-- 4. Randomize whole outfit -->
+      <button class="ib" id="bRandAll" title="Randomize whole outfit" aria-label="Randomize whole outfit">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>
       </button>
       <!-- 5. Fullscreen (model only) -->
       <button class="ib" id="bFs" title="Fullscreen model" aria-label="Fullscreen model">
         <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
       </button>
+    </div>
+
+    <div class="left-panel" id="leftPanel">
+      <div class="scene-tools" id="sceneTools">
+        <button class="ghost-btn" id="bExport" title="Export closet backup file">Export backup</button>
+        <button class="ghost-btn" id="bImport" title="Import closet backup file">Import backup</button>
+        <button class="ghost-btn" id="bPhoto" title="Save outfit as a photo">Export photo</button>
+      </div>
+
+      <div class="poses" id="posesTray">
+        <div class="poses-h">
+          <span>Poses</span>
+          <button class="ghost-btn ghost-btn-sm" id="bPoseAdd" title="Upload a pose photo">+ Add pose</button>
+        </div>
+        <div class="poses-list" id="posesList"></div>
+      </div>
     </div>
 
     <div class="rig" id="rig">
@@ -115,6 +131,8 @@
 <input type="file" id="fItems" accept="image/*" multiple hidden>
 <input type="file" id="fModel" accept="image/*" hidden>
 <input type="file" id="fClose" accept="image/*" hidden>   <!-- close-up photo of an ear or hand -->
+<input type="file" id="fImport" accept="application/json,.json" hidden>
+<input type="file" id="fPose" accept="image/*" multiple hidden>
 
 <!-- Fullscreen model view (opened by the fullscreen button) -->
 <div class="fs" id="fs" aria-hidden="true">
