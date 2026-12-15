@@ -395,7 +395,7 @@ body.painting .layer.sel{cursor:crosshair}
 /* Extra-small phones (iPhone SE / 320px widths) */
 @media (max-width:420px){
   body.open{--sh:58vh;--sh:58dvh}
-  .rig{--h:min(calc(var(--sh) - 4px), 120vw);top:calc((var(--sh) - var(--h))/2 + 6px)}
+  .rig{--h:min(calc(var(--sh) - 4px), 96vw);top:calc((var(--sh) - var(--h))/2 + 6px)}
   .world{top:14%;height:72%;left:calc(50% - var(--h)*.216)}
   .brand{font-size:20px;left:12px;top:8px}
   :root{--action-size:32px;--action-gap:6px}

@@ -36,7 +36,7 @@ var ICONS = {
                 -70 to 70 gives the half-moon in your mockup. Try -50 to 50 for a tighter arc.
    centerX / centerY: the middle point the curve wraps around. */
 var ARC = window.matchMedia("(max-width:420px)").matches
-  ? { radius: 43, start: -56, end: 56, centerX: 56, centerY: 50 }   // small phones: slightly left from the last adjustment, with larger buttons
+  ? { radius: 40, start: -60, end: 60, centerX: 50, centerY: 50 }   // small phones: centered/left enough to stay in frame
   : window.matchMedia("(max-width:820px)").matches
   ? { radius: 43, start: -58, end: 58, centerX: 58, centerY: 50 }   // mobile: shifted right and tighter so it covers less of the model
   : { radius: 41, start: -70, end: 70, centerX: 50, centerY: 50 };
