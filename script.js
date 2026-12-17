@@ -207,6 +207,7 @@ function restoreSnapshot(snap) {
     S.regions = d.regions||{}; S.favs = d.favs||{}; S.poses = d.poses||[]; S.poseId = d.poseId||null;
     if (S.sel && !anyWorn(S.sel) && !S.worn[S.sel]) S.sel = null;
     masks = {};
+    warps = {};
     save(); build(); refresh();
   } catch(e) {}
 }
@@ -270,9 +271,54 @@ function toWorld(c, side, w) {
 function curKey() { return def(S.cat).close + "-" + S.side; }
 
 /* Camera: moves/zooms the model so point (x,y) is centered */
+var camS = 1;
+var view = { s:1, x:50, y:50 };
+function applyView(){
+  camS = view.s;
+  world.style.transform = "translate(" + (50 - view.s * view.x) + "%," + (50 - view.s * view.y) + "%) scale(" + view.s + ")";
+  updateBrushCursorSize();
+}
 function cam(c) {
-  var s = c ? c.s : 1, x = c ? c.x : 50, y = c ? c.y : 50;
-  world.style.transform = "translate(" + (50 - s * x) + "%," + (50 - s * y) + "%) scale(" + s + ")";
+  view.s = c ? c.s : 1; view.x = c ? c.x : 50; view.y = c ? c.y : 50;
+  applyView();
+}
+
+var pointers = new Map();
+var pinch = null;
+function pinchDist(){ var p=[...pointers.values()]; return Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y); }
+function pinchMid(){ var p=[...pointers.values()]; return {x:(p[0].x+p[1].x)/2, y:(p[0].y+p[1].y)/2}; }
+function beginPinch(){
+  if (pointers.size < 2) return;
+  var mid = pinchMid();
+  var r = world.getBoundingClientRect();
+  var W = r.width || 1, H = r.height || 1;
+  var lx = mid.x - r.left, ly = mid.y - r.top;
+  var wx = view.x + (lx / W * 100 - 50) / view.s;
+  var wy = view.y + (ly / H * 100 - 50) / view.s;
+  pinch = { d: Math.max(1, pinchDist()), startS: view.s, wx: wx, wy: wy };
+  if (paint) {
+    if (paint.mode === "warp") { if (warpRAF){ cancelAnimationFrame(warpRAF); warpRAF=0; } warpToDataURL(paint.c, paint.s); }
+    else { if (paintRAF){ cancelAnimationFrame(paintRAF); paintRAF=0; } maskToDataURL(paint.c, paint.s); }
+    paint = null;
+    save();
+  }
+  if (drag) { drag = null; save(); }
+  hideBrushCursor();
+}
+function movePinch(){
+  if (!pinch || pointers.size < 2) return;
+  var mid = pinchMid();
+  var r = world.getBoundingClientRect();
+  var W = r.width || 1, H = r.height || 1;
+  var ratio = pinchDist() / pinch.d;
+  var ns = Math.min(8, Math.max(1, pinch.startS * ratio));
+  var lx = mid.x - r.left, ly = mid.y - r.top;
+  view.s = ns;
+  view.x = pinch.wx - (lx / W * 100 - 50) / ns;
+  view.y = pinch.wy - (ly / H * 100 - 50) / ns;
+  view.x = Math.max(5, Math.min(95, view.x));
+  view.y = Math.max(5, Math.min(95, view.y));
+  applyView();
 }
 
 /* Positions one clothing image on the model */
@@ -319,7 +365,7 @@ function build() {  // redraws the model and everything it's wearing
       var w = ent(c, s), it = w && find(w.id);
       if (!it) { if (s) { if (S.worn[c]) delete S.worn[c][s]; } else delete S.worn[c]; return; }
       var im = document.createElement("img");
-      im.className = "layer"; im.src = it.src; im.alt = it.name; im.draggable = false;
+      im.className = "layer"; im.src = w.warpSrc || it.src; im.alt = it.name; im.draggable = false;
       im.dataset.cat = c; if (s) im.dataset.s = s;
       placeAny(im, c, s, w); applyMaskStyle(im, w); world.appendChild(im); els[c].push(im);
     });
@@ -331,6 +377,12 @@ function build() {  // redraws the model and everything it's wearing
     rg.className = "region"; ri.src = P[curKey()] || defaultClosePhoto(def(S.cat).close, S.side); rg.appendChild(ri); world.appendChild(rg);
     updateRegionEl();
   }
+  var bc = document.createElement("div");
+  bc.id = "brushCursor";
+  bc.className = "brush-cursor";
+  world.appendChild(bc);
+  brushCursorEl = bc;
+  updateBrushCursorSize();
   mark();
 }
 function updateRegionEl() {
@@ -439,7 +491,7 @@ function renderStage(part) {
     if (cc.close !== part) return;
     var w = ent(cc.k, S.side), it = w && find(w.id); if (!it) return;
     var im = document.createElement("img");
-    im.className = "layer"; im.src = it.src; im.alt = it.name; im.draggable = false;
+    im.className = "layer"; im.src = w.warpSrc || it.src; im.alt = it.name; im.draggable = false;
     im.dataset.cat = cc.k; im.dataset.s = S.side;
     placeStage(im, cc.k, w); applyMaskStyle(im, w); st.appendChild(im); (sEls[cc.k] = sEls[cc.k] || []).push(im);
   });
@@ -516,7 +568,7 @@ function mini(L) {  // small preview of a saved look
     var dd = def(c); if (!dd) return;
     sides(c).forEach(function (s) {
       var w = s ? (L.worn[c] || {})[s] : L.worn[c], it = w && find(w.id); if (!it) return;
-      var im = new Image(); im.src = it.src; im.dataset.cat = c; placeAny(im, c, s, w); d.appendChild(im);
+      var im = new Image(); im.src = w.warpSrc || it.src; im.dataset.cat = c; placeAny(im, c, s, w); d.appendChild(im);
     });
   });
   return d;
@@ -637,7 +689,8 @@ function renderCtrl() {
      '<button id="bToolMove" class="' + (tool==="move"?"on":"") + '" title="Move item">Move</button>' +
      '<button id="bToolErase" class="' + (tool==="erase"?"on":"") + '" title="Erase parts of this item">Eraser</button>' +
      '<button id="bToolBrush" class="' + (tool==="brush"?"on":"") + '" title="Restore erased parts">Brush</button>' +
-     '<label>Brush size <input type="range" id="rBrush" min="4" max="80" value="' + brushSize + '"></label>' +
+     '<button id="bToolWarp" class="' + (tool==="warp"?"on":"") + '" title="Warp/smudge pixels by dragging">Warp</button>' +
+     (tool !== "move" ? '<div class="brush-ctrl"><span class="brush-label">Size</span><button id="bBrushMinus" class="sq brush-step" type="button" aria-label="Decrease brush size">−</button><input type="range" id="rBrush" min="4" max="80" value="' + curBrushSize() + '"><button id="bBrushPlus" class="sq brush-step" type="button" aria-label="Increase brush size">+</button></div>' : '') +
      (isClose ? '<button id="bC" title="Copy this one to the other side, mirrored">Copy to other side</button>' : "") +
      '<button id="bX">Take off</button>';
   $("#rS").oninput = function (e) { w.w = +e.target.value; relayer(S.sel); };
@@ -647,17 +700,27 @@ function renderCtrl() {
   $("#bF").onclick = function () { pushUndo(); w.f = !w.f; relayer(S.sel); save(); };
   $("#bUp").onclick = function () { var ss = (def(S.sel) && def(S.sel).close) ? S.side : null; moveLayer(S.sel, ss, 1); };
   $("#bDn").onclick = function () { var ss = (def(S.sel) && def(S.sel).close) ? S.side : null; moveLayer(S.sel, ss, -1); };
-  function setTool(t){ tool = t; document.body.classList.toggle("painting", tool !== "move"); renderCtrl(); }
+  function setTool(t){ tool = t; document.body.classList.toggle("painting", tool !== "move"); if (tool === "move") hideBrushCursor(); else updateBrushCursorSize(); renderCtrl(); }
   $("#bToolMove").onclick = function () { setTool("move"); };
   $("#bToolErase").onclick = function () { setTool(tool === "erase" ? "move" : "erase"); };
   $("#bToolBrush").onclick = function () { setTool(tool === "brush" ? "move" : "brush"); };
-  $("#rBrush").oninput = function (e) { brushSize = +e.target.value; };
+  $("#bToolWarp").onclick = function () { setTool(tool === "warp" ? "move" : "warp"); };
+  var rBrush = $("#rBrush");
+  function syncBrushUI(v){
+    var val = setCurBrushSize(v);
+    if (rBrush) rBrush.value = val;
+    updateBrushCursorSize();
+  }
+  if (rBrush) rBrush.oninput = function (e) { syncBrushUI(+e.target.value); };
+  if ($("#bBrushMinus")) $("#bBrushMinus").onclick = function () { syncBrushUI(curBrushSize() - 2); };
+  if ($("#bBrushPlus")) $("#bBrushPlus").onclick = function () { syncBrushUI(curBrushSize() + 2); };
   if ($("#bC")) $("#bC").onclick = function () {
     pushUndo();
     var o = S.worn[S.sel], os = S.side === "L" ? "R" : "L";
     o[os] = { id:w.id, x:100 - w.x, y:w.y, w:w.w, r:-w.r, f:!w.f };
     if (w.z != null) o[os].z = w.z;
     if (w.mask) o[os].mask = w.mask;
+    if (w.warpSrc) o[os].warpSrc = w.warpSrc;
     save(); build(); renderClose(); toast("Copied to the other side");
   };
   $("#bX").onclick = function () {
@@ -692,8 +755,38 @@ $("#bSave").onclick = function () {
 
 /* ----- dragging items on the model (mouse and touch) ----- */
 var drag = null, lastTap = { time:0, cat:"", s:"", id:"" };
-var tool = "move", brushSize = 28;
+var tool = "move";
+var toolSizes = { erase: 28, brush: 28, warp: 28 };
+function curBrushSize(){ return toolSizes[tool] || 28; }
+function setCurBrushSize(v){
+  var k = (tool==="erase"||tool==="brush"||tool==="warp") ? tool : "brush";
+  toolSizes[k] = Math.max(4, Math.min(80, Math.round(v)));
+  return toolSizes[k];
+}
+var brushCursorEl = null;
+function updateBrushCursorSize(){
+  if (!brushCursorEl) brushCursorEl = document.getElementById("brushCursor");
+  if (!brushCursorEl) return;
+  var d = (curBrushSize() * 2) / (camS || 1);
+  brushCursorEl.style.width = d + "px";
+  brushCursorEl.style.height = d + "px";
+}
+function showBrushCursor(clientX, clientY){
+  if (!brushCursorEl) brushCursorEl = document.getElementById("brushCursor");
+  if (!brushCursorEl || tool === "move" || !S.sel) { hideBrushCursor(); return; }
+  var r = world.getBoundingClientRect();
+  var s = camS || 1;
+  brushCursorEl.style.left = ((clientX - r.left) / s) + "px";
+  brushCursorEl.style.top = ((clientY - r.top) / s) + "px";
+  brushCursorEl.classList.add("on");
+  updateBrushCursorSize();
+}
+function hideBrushCursor(){
+  if (!brushCursorEl) brushCursorEl = document.getElementById("brushCursor");
+  if (brushCursorEl) brushCursorEl.classList.remove("on");
+}
 var masks = {}, paint = null, paintRAF = 0;
+var warps = {}, warpRAF = 0;
 function applyMaskStyle(el, w) {
   if (w && w.mask) {
     var u = "url(" + w.mask + ")";
@@ -735,6 +828,88 @@ function maskToDataURL(c,s){
   w.mask = url;
   syncMaskToEls(c,s,url);
 }
+
+function syncWarpToEls(c,s,url){
+  (els[c]||[]).forEach(function(e){ if ((e.dataset.s||null) === (s||null)) e.src = url; });
+  (sEls[c]||[]).forEach(function(e){ if ((e.dataset.s||null) === (s||null)) e.src = url; });
+}
+function ensureWarp(c,s,imgEl,cb){
+  var w = ent(c,s); if(!w) return;
+  var k = maskKey(c,s), iw = imgEl.naturalWidth || 300, ih = imgEl.naturalHeight || 300;
+  if (warps[k] && warps[k].imgW === iw && warps[k].imgH === ih && warps[k].srcRef === (w.warpSrc || "")) { cb(warps[k], w); return; }
+  var cv = document.createElement("canvas"); cv.width = iw; cv.height = ih;
+  var ctx = cv.getContext("2d");
+  var it = find(w.id);
+  var src = w.warpSrc || (it && it.src) || imgEl.src;
+  var im = new Image();
+  im.onload = function(){
+    ctx.clearRect(0,0,iw,ih); ctx.drawImage(im,0,0,iw,ih);
+    warps[k] = { c:cv, ctx:ctx, imgW:iw, imgH:ih, srcRef:(w.warpSrc||"") };
+    cb(warps[k], w);
+  };
+  im.onerror = function(){ try{ ctx.clearRect(0,0,iw,ih); ctx.drawImage(imgEl,0,0,iw,ih); }catch(e){} warps[k] = { c:cv, ctx:ctx, imgW:iw, imgH:ih, srcRef:(w.warpSrc||"") }; cb(warps[k], w); };
+  im.src = src;
+}
+function warpToDataURL(c,s){
+  var k = maskKey(c,s), m = warps[k], w = ent(c,s); if(!m||!w) return;
+  var url = m.c.toDataURL("image/png");
+  w.warpSrc = url;
+  m.srcRef = url;
+  syncWarpToEls(c,s,url);
+}
+function warpAt(c,s,imgEl,clientX,clientY,prevLocal){
+  ensureWarp(c,s,imgEl,function(m,w){
+    var aspect = (imgEl.naturalWidth||1)/(imgEl.naturalHeight||1);
+    var loc = toLocal(clientX,clientY,w,aspect,world.getBoundingClientRect(),c,s);
+    var x = loc.x * m.imgW, y = loc.y * m.imgH;
+    if (!prevLocal) { paint._warpPrev = {x:x,y:y}; return; }
+    var dx = x - prevLocal.x, dy = y - prevLocal.y;
+    if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+    var r = Math.max(6, curBrushSize() * (m.imgW / Math.max(1, loc.dw)));
+    var x0 = Math.max(0, Math.floor(x-r)), y0 = Math.max(0, Math.floor(y-r));
+    var x1 = Math.min(m.imgW, Math.ceil(x+r)), y1 = Math.min(m.imgH, Math.ceil(y+r));
+    var bw = x1-x0, bh = y1-y0;
+    if (bw < 2 || bh < 2) { paint._warpPrev = {x:x,y:y}; return; }
+    var src = m.ctx.getImageData(x0,y0,bw,bh);
+    var out = m.ctx.createImageData(bw,bh);
+    out.data.set(src.data);
+    var r2 = r*r;
+    for (var py=0; py<bh; py++){
+      for (var px=0; px<bw; px++){
+        var gx = x0+px, gy = y0+py;
+        var ddx = gx-x, ddy = gy-y;
+        var d2 = ddx*ddx + ddy*ddy;
+        if (d2 > r2) continue;
+        var fall = 1 - (d2 / r2);
+        fall = fall*fall;
+        var sx = gx - dx*fall;
+        var sy = gy - dy*fall;
+        sx = Math.max(0, Math.min(m.imgW-1, sx));
+        sy = Math.max(0, Math.min(m.imgH-1, sy));
+        var sx0 = Math.floor(sx), sy0 = Math.floor(sy);
+        var tx = sx-sx0, ty = sy-sy0;
+        var sx1 = Math.min(m.imgW-1, sx0+1), sy1 = Math.min(m.imgH-1, sy0+1);
+        function sample(ix,iy,cch){
+          var lx = ix-x0, ly = iy-y0;
+          lx = Math.max(0, Math.min(bw-1, lx));
+          ly = Math.max(0, Math.min(bh-1, ly));
+          return src.data[(ly*bw+lx)*4+cch];
+        }
+        var oi = (py*bw+px)*4;
+        for (var cch=0;cch<4;cch++){
+          var a = sample(sx0,sy0,cch), b = sample(sx1,sy0,cch), c0v = sample(sx0,sy1,cch), d = sample(sx1,sy1,cch);
+          var v = a*(1-tx)*(1-ty) + b*tx*(1-ty) + c0v*(1-tx)*ty + d*tx*ty;
+          out.data[oi+cch] = v;
+        }
+      }
+    }
+    m.ctx.putImageData(out,x0,y0);
+    paint._warpPrev = {x:x,y:y};
+    if (!warpRAF) {
+      warpRAF = requestAnimationFrame(function(){ warpRAF = 0; warpToDataURL(c,s); });
+    }
+  });
+}
 function toLocal(px,py,wobj,aspect,worldRect,c,s){
   var d = s ? toWorld(c,s,wobj) : { x:wobj.x, y:wobj.y, w:wobj.w };
   var cx = worldRect.left + d.x/100*worldRect.width;
@@ -753,7 +928,7 @@ function paintAt(c,s,imgEl,clientX,clientY){
     var aspect = (imgEl.naturalWidth||1)/(imgEl.naturalHeight||1);
     var loc = toLocal(clientX,clientY,w,aspect,world.getBoundingClientRect(),c,s);
     var x = loc.x * m.imgW, y = loc.y * m.imgH;
-    var r = Math.max(2, brushSize * (m.imgW / Math.max(1, loc.dw)));
+    var r = Math.max(2, curBrushSize() * (m.imgW / Math.max(1, loc.dw)));
     var ctx = m.ctx;
     ctx.save();
     ctx.globalCompositeOperation = (tool === "erase") ? "destination-out" : "source-over";
@@ -767,6 +942,9 @@ function paintAt(c,s,imgEl,clientX,clientY){
 }
 world.addEventListener("pointerdown", function (e) {
   document.body.classList.remove("tools-open");
+  pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (pointers.size >= 2) { beginPinch(); return; }
+  if (pinch) return;
   var rg = e.target.closest(".region");
   if (rg) {   // moving the fit box
     pushUndo();
@@ -786,11 +964,13 @@ world.addEventListener("pointerdown", function (e) {
   S.sel = tc;
   if (ts && ts !== S.side) { S.side = ts; renderClose(); }   // grabbing the other ear/hand switches the close-up to it
   mark(); renderCtrl();
-  if ((tool === "erase" || tool === "brush") && tw) {
+  if ((tool === "erase" || tool === "brush" || tool === "warp") && tw) {
     pushUndo();
-    paint = { c: tc, s: ts, el: t };
+    paint = { c: tc, s: ts, el: t, mode: tool, _warpPrev: null };
     try { t.setPointerCapture(e.pointerId); } catch (x) {}
-    paintAt(tc, ts, t, e.clientX, e.clientY);
+    showBrushCursor(e.clientX, e.clientY);
+    if (tool === "warp") warpAt(tc, ts, t, e.clientX, e.clientY, null);
+    else paintAt(tc, ts, t, e.clientX, e.clientY);
     return;
   }
   pushUndo();
@@ -798,7 +978,15 @@ world.addEventListener("pointerdown", function (e) {
   try { t.setPointerCapture(e.pointerId); } catch (x) {}
 });
 world.addEventListener("pointermove", function (e) {
-  if (paint) { paintAt(paint.c, paint.s, paint.el, e.clientX, e.clientY); return; }
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (pinch) { if (pointers.size >= 2) movePinch(); return; }
+  if (tool !== "move" && S.sel) showBrushCursor(e.clientX, e.clientY);
+  else if (!paint) hideBrushCursor();
+  if (paint) {
+    if (paint.mode === "warp") warpAt(paint.c, paint.s, paint.el, e.clientX, e.clientY, paint._warpPrev);
+    else paintAt(paint.c, paint.s, paint.el, e.clientX, e.clientY);
+    return;
+  }
   if (!drag) return;
   var r = world.getBoundingClientRect();
   var dx = (e.clientX - drag.lx) / r.width * 100, dy = (e.clientY - drag.ly) / r.height * 100;
@@ -811,18 +999,30 @@ world.addEventListener("pointermove", function (e) {
   } else { w.x += dx; w.y += dy; }
   relayer(drag.c);
 });
-function endDrag() {
+function endDrag(e) {
+  if (e && e.pointerId != null) pointers.delete(e.pointerId);
+  if (pinch) {
+    if (pointers.size < 2) { pinch = null; }
+    return;
+  }
   if (paint) {
-    if (paintRAF) { cancelAnimationFrame(paintRAF); paintRAF = 0; }
-    maskToDataURL(paint.c, paint.s);
+    if (paint.mode === "warp") {
+      if (warpRAF) { cancelAnimationFrame(warpRAF); warpRAF = 0; }
+      warpToDataURL(paint.c, paint.s);
+    } else {
+      if (paintRAF) { cancelAnimationFrame(paintRAF); paintRAF = 0; }
+      maskToDataURL(paint.c, paint.s);
+    }
     paint = null;
     save();
+    hideBrushCursor();
     return;
   }
   if (drag) { drag = null; save(); }
 }
 world.addEventListener("pointerup", endDrag);
 world.addEventListener("pointercancel", endDrag);
+world.addEventListener("pointerleave", function(){ if (!paint) hideBrushCursor(); });
 
 /* ----- undo / redo shortcuts ----- */
 window.addEventListener("keydown", function (e) {
@@ -889,9 +1089,15 @@ window.addEventListener("keyup", function (e) {
   keyGesture = false;
   save();
 });
+var lastOpenLayerAt = 0;
 function openLayerInTray(c, s) {
+  var now = Date.now();
+  if (now - lastOpenLayerAt < 400) return;
+  lastOpenLayerAt = now;
   var w = ent(c, s);
   if (!w) return;
+  if (paint) { if (paintRAF){ cancelAnimationFrame(paintRAF); paintRAF=0; } if (warpRAF){ cancelAnimationFrame(warpRAF); warpRAF=0; } paint=null; }
+  drag = null; sdrag = null;
   var wasFit = S.fit; S.fit = false; if (wasFit) build();
   S.cat = c; S.mode = "items"; S.favOnly = false; S.sel = c;
   if (s && s !== S.side) S.side = s;
@@ -1100,6 +1306,7 @@ function importBackup(file) {
       Object.keys(photos).forEach(function(k){ if (photos[k]) { P[k] = photos[k]; measure(k, photos[k]); } });
       savePhotosAll();
       masks = {};
+      warps = {};
       save(); build(); refresh();
       toast("Backup imported.");
     } catch (e) {
@@ -1164,7 +1371,7 @@ async function exportOutfitPhoto() {
 
   for (var i=0;i<drawables.length;i++) {
     var d0 = drawables[i], w = d0.w, it = d0.it;
-    var img = await loadImg(it.src);
+    var img = await loadImg(w.warpSrc || it.src);
     if (!img) continue;
     var pos = d0.s ? toWorld(d0.c, d0.s, w) : { x:w.x, y:w.y, w:w.w };
     var dw = pos.w/100 * W;
